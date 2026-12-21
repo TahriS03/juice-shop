@@ -11,6 +11,7 @@ import logger from './logger'
 import config from 'config'
 import { ProxyAgent } from 'proxy-agent'
 import crypto from 'node:crypto'
+import path from 'node:path'
 import clarinet from 'clarinet'
 import type { Challenge } from '@juice-shop/data/types'
 
@@ -291,4 +292,14 @@ export function diceCoefficient (s1: string, s2: string, n = 2): number {
  */
 export const asyncHandler = (fn: (req: any, res: any, next: any) => Promise<any> | any) => (req: any, res: any, next: any) => {
   void Promise.resolve(fn(req, res, next)).catch(next)
+}
+
+/**
+ * Resolves a file name against a base folder and returns the absolute path,
+ * or null if the result would lie outside that folder (path traversal).
+ */
+export const resolveInsideFolder = (baseFolder: string, file: string): string | null => {
+  const base = path.resolve(baseFolder) + path.sep
+  const resolved = path.resolve(base, file)
+  return resolved.startsWith(base) ? resolved : null
 }
