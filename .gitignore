@@ -64,6 +64,12 @@ config/*.yml
 !config/oss.yml
 !config/defcon33.yml
 
+# Secrets (keys are provided at runtime, see .env.example)
+.env
+.env.*
+!.env.example
+secrets/
+
 # System Files
 .DS_Store
 

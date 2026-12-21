@@ -4,6 +4,9 @@
 .continue/
 .cursor/
 .devcontainer.json
+.env
+.env.*
+secrets/
 .git/
 .github/
 .idea/

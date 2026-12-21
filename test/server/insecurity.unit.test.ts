@@ -5,6 +5,7 @@
 
 // @ts-expect-error FIXME no typescript definitions for z85 :(
 import z85 from 'z85'
+import crypto from 'node:crypto'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import * as security from '../../lib/insecurity'
@@ -197,16 +198,19 @@ void describe('insecurity', () => {
   })
 
   void describe('hmac', () => {
-    void it('returns SHA-256 HMAC with "pa4qacea4VK9t9nGv7yZtwmj" as salt any input string', () => {
-      assert.equal(security.hmac('admin123'), '6be13e2feeada221f29134db71c0ab0be0e27eccfc0fb436ba4096ba73aafb20')
-      assert.equal(security.hmac('password'), 'da28fc4354f4a458508a461fbae364720c4249c27f10fccf68317fc4bf6531ed')
-      assert.equal(security.hmac(''), 'f052179ec5894a2e79befa8060cfcb517f1e14f7f6222af854377b6481ae953e')
+    void it('returns SHA-256 HMAC with the HMAC_KEY environment variable as key for any input string', () => {
+      const expected = (data: string) => crypto.createHmac('sha256', process.env.HMAC_KEY as string).update(data).digest('hex')
+      assert.equal(security.hmac('admin123'), expected('admin123'))
+      assert.equal(security.hmac('password'), expected('password'))
+      assert.equal(security.hmac(''), expected(''))
     })
   })
 
   void describe('deluxeToken', () => {
     void it('returns SHA-256 HMAC with private key as salt for email and deluxe role', () => {
-      assert.equal(security.deluxeToken('test@juice-sh.op'), '91e2b6493fda679d95ae05ac0d1cdce82c2ad4f7b518202a3ed54732531bc7e1')
+      const privateKey = Buffer.from(process.env.JWT_PRIVATE_KEY as string, 'base64').toString('utf8')
+      const expected = crypto.createHmac('sha256', privateKey).update('test@juice-sh.op' + security.roles.deluxe).digest('hex')
+      assert.equal(security.deluxeToken('test@juice-sh.op'), expected)
     })
   })
 
