@@ -92,8 +92,15 @@ export const isAuthorized = () => {
   }
 }
 export const denyAll = () => expressJwt({ secret: '' + Math.random() } as any)
-export const authorize = (user = {}) => jwt.sign(user, privateKey, { expiresIn: '6h', algorithm: 'RS256' })
-export const verify = (token: string) => isRS256Token(token) ? (jws.verify as ((token: string, secret: string) => boolean))(token, publicKey) : false
+// jsonwebtoken 0.4.0 ignores "expiresIn"; "expiresInMinutes" makes it set the "exp" claim (6 h = 360 min).
+// The installed @types/jsonwebtoken describe a newer version without that option, hence the cast.
+export const authorize = (user = {}) => jwt.sign(user, privateKey, { expiresInMinutes: 360, algorithm: 'RS256' } as jwt.SignOptions)
+// jws.verify only checks the signature, so the "exp" claim is checked here as well
+const isExpired = (token: string) => {
+  const exp = decode(token)?.exp
+  return typeof exp === 'number' && Date.now() / 1000 >= exp
+}
+export const verify = (token: string) => isRS256Token(token) && !isExpired(token) ? (jws.verify as ((token: string, secret: string) => boolean))(token, publicKey) : false
 export const decode = (token: string) => { return jws.decode(token)?.payload }
 
 export const sanitizeHtml = (html: string) => sanitizeHtmlLib(html)

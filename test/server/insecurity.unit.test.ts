@@ -6,6 +6,7 @@
 // @ts-expect-error FIXME no typescript definitions for z85 :(
 import z85 from 'z85'
 import crypto from 'node:crypto'
+import jwt from 'jsonwebtoken'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import * as security from '../../lib/insecurity'
@@ -214,6 +215,33 @@ void describe('insecurity', () => {
     })
   })
 
+  void describe('token expiry', () => {
+    const sixHoursInMs = 6 * 60 * 60 * 1000
+
+    void it('authorize() sets the "exp" claim to 6 hours after "iat"', () => {
+      const payload = security.decode(security.authorize({ data: {} }))
+      assert.equal(typeof payload.exp, 'number')
+      assert.equal(payload.exp - payload.iat, 6 * 60 * 60)
+    })
+
+    void it('verify() accepts a token just before 6 hours and rejects it once 6 hours have passed', (t) => {
+      const issuedAt = Date.now()
+      const token = security.authorize({ data: {} })
+      const clock = t.mock.method(Date, 'now', () => issuedAt + sixHoursInMs - 60 * 1000)
+      assert.equal(security.verify(token), true)
+      clock.mock.mockImplementation(() => issuedAt + sixHoursInMs + 1000)
+      assert.equal(security.verify(token), false)
+    })
+
+    void it('jsonwebtoken.verify() (used by isAuthorized and updateAuthenticatedUsers) rejects an expired token', async (t) => {
+      const issuedAt = Date.now()
+      const token = security.authorize({ data: {} })
+      t.mock.method(Date, 'now', () => issuedAt + sixHoursInMs + 1000)
+      const err = await new Promise<Error | null>(resolve => { jwt.verify(token, security.publicKey, (e: Error | null) => { resolve(e) }) })
+      assert.equal(err?.message, 'jwt expired')
+    })
+  })
+
   void describe('isCustomer', () => {
     void it('returns true if decoded token has customer role', () => {
       const user = { data: { role: 'customer' } }
@@ -259,8 +287,10 @@ void describe('insecurity', () => {
       }
     })
 
-    void it('returns true for URLs containing allowed URLs', () => {
-      assert.equal(security.isRedirectAllowed('https://github.com/juice-shop/juice-shop/issues'), true)
+    void it('returns false for URLs that merely contain an allowed URL', () => {
+      assert.equal(security.isRedirectAllowed('https://github.com/juice-shop/juice-shop/issues'), false)
+      assert.equal(security.isRedirectAllowed('https://evil.com/?x=https://github.com/juice-shop/juice-shop'), false)
+      assert.equal(security.isRedirectAllowed('https://evil.com/#https://github.com/juice-shop/juice-shop'), false)
     })
 
     void it('returns false for disallowed URLs', () => {

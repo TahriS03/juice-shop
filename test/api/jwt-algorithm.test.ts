@@ -29,8 +29,10 @@ const hs256Token = jws.sign({ header: { typ: 'JWT', alg: 'HS256' }, payload: for
 
 void describe('JWT algorithm restriction', () => {
   void it('forged tokens are genuinely accepted by the unrestricted jws library (so the tests below are meaningful)', () => {
-    assert.equal(jws.verify(unsignedToken, security.publicKey), true)
-    assert.equal(jws.verify(hs256Token, security.publicKey), true)
+    // jws 0.2.6 takes (token, key); the installed @types/jws describe a newer 3-argument version
+    const jwsVerify = jws.verify as unknown as (token: string, key: string) => boolean
+    assert.equal(jwsVerify(unsignedToken, security.publicKey), true)
+    assert.equal(jwsVerify(hs256Token, security.publicKey), true)
   })
 
   void it('a normal RS256 login still works on /rest/user/whoami and on a protected route', async () => {
@@ -60,4 +62,20 @@ void describe('JWT algorithm restriction', () => {
       assert.equal(security.verify(token), false)
     })
   }
+})
+
+void describe('JWT expiry', () => {
+  void it('a genuine RS256 token issued more than 6 hours ago gets no user from /rest/user/whoami and 401 on a protected route', async (t) => {
+    const realNow = Date.now()
+    const clock = t.mock.method(Date, 'now', () => realNow - 7 * 60 * 60 * 1000)
+    const expiredToken = security.authorize({ data: { id: 1, email: 'admin@juice-sh.op' } })
+    clock.mock.restore()
+
+    const whoami = await request(app).get('/rest/user/whoami').set({ Cookie: `token=${expiredToken}` })
+    assert.equal(whoami.status, 200)
+    assert.deepEqual(whoami.body.user, {})
+
+    const protectedRoute = await request(app).get('/rest/user/authentication-details').set({ Authorization: `Bearer ${expiredToken}` })
+    assert.equal(protectedRoute.status, 401)
+  })
 })
