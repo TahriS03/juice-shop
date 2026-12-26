@@ -1,0 +1,32 @@
+local.file_match "security" {
+  path_targets = [{ "__path__" = sys.env("SECURITY_LOG_GLOB"), "job" = "juice-shop-security" }]
+}
+
+loki.source.file "security" {
+  targets    = local.file_match.security.targets
+  forward_to = [loki.process.security.receiver]
+}
+
+loki.process "security" {
+  stage.json {
+    expressions = { event = "event", timestamp = "timestamp" }
+  }
+
+  // Only the event type becomes a label: it has four possible values, so the number of streams stays small
+  stage.labels {
+    values = { event = "event" }
+  }
+
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = sys.env("LOKI_URL")
+  }
+}

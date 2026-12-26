@@ -1,0 +1,7 @@
+route:
+  receiver: ui-only
+  group_by: [alertname]
+  group_wait: 5s
+# Alerts are only shown in the Alertmanager UI; a production setup would add e-mail or chat here
+receivers:
+  - name: ui-only

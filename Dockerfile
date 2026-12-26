@@ -8,8 +8,8 @@ RUN npm ci --omit=dev
 RUN rm -rf frontend/node_modules
 RUN rm -rf frontend/.angular
 RUN rm -rf frontend/src/assets
-RUN mkdir logs
-RUN chown -R 65532 logs
+RUN mkdir logs security-logs
+RUN chown -R 65532 logs security-logs
 RUN chgrp -R 0 ftp/ frontend/dist/ logs/ data/ i18n/
 RUN chmod -R g=u ftp/ frontend/dist/ logs/ data/ i18n/
 RUN rm ftp/legal.md || true

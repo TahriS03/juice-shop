@@ -1,0 +1,52 @@
+# Juice Shop with central security logging. Start from the repository root:
+#   docker compose -f monitoring/security/docker-compose.yml up -d --build
+# Juice Shop http://127.0.0.1:3000 | Grafana http://127.0.0.1:3001 | Alertmanager http://127.0.0.1:9093
+name: juice-shop-monitoring
+services:
+  juice-shop:
+    build: ../..
+    ports: ["127.0.0.1:3000:3000"]
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      SECURITY_LOG_FILE: /juice-shop/security-logs/security.log
+    volumes:
+      - security-logs:/juice-shop/security-logs
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    environment:
+      LOKI_URL: http://loki:3100/loki/api/v1/push
+      SECURITY_LOG_GLOB: /security-logs/*.log
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - security-logs:/security-logs:ro
+    depends_on: [loki]
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./loki/loki.yml:/etc/loki/loki.yml:ro
+      - ./loki/rules:/etc/loki/rules:ro
+      - loki-data:/loki
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    ports: ["127.0.0.1:9093:9093"]
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+  grafana:
+    image: grafana/grafana:13.4.1
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      # Read-only access without login is only acceptable because the port is bound to 127.0.0.1
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [loki]
+volumes:
+  security-logs:
+  loki-data:

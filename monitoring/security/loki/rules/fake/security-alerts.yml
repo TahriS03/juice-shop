@@ -1,0 +1,13 @@
+# "fake" is the tenant name Loki uses when auth_enabled is false
+groups:
+  - name: juice-shop-security
+    interval: 10s
+    rules:
+      - alert: JuiceShopBruteForceLogin
+        # Counted over all clients on purpose: client_ip can be spoofed with X-Forwarded-For
+        expr: sum(count_over_time({job="juice-shop-security", event="login_failure"}[1m])) >= 5
+        labels:
+          severity: high
+        annotations:
+          summary: Possible brute-force attack on Juice Shop accounts
+          description: "{{ $value }} failed logins within 1 minute"

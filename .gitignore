@@ -21,6 +21,7 @@ cache/
 coverage/
 dist/
 logs/
+security-logs/
 vagrant/.vagrant/
 *.orig
 *.out

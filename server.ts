@@ -52,6 +52,7 @@ import logger from './lib/logger'
 import * as utils from './lib/utils'
 import * as antiCheat from './lib/antiCheat'
 import * as security from './lib/insecurity'
+import { logSecurityEvents } from './lib/securityLogger'
 import { customizeTerraformContent } from './lib/terraformCustomization'
 import validateConfig from './lib/startup/validateConfig'
 import cleanupFtpFolder from './lib/startup/cleanupFtpFolder'
@@ -155,7 +156,7 @@ const collectDurationPromise = (name: string, func: (...args: any) => Promise<an
       end()
       return res
     } catch (err) {
-      console.error('Error in timed startup function: ' + name, err)
+      console.error('Error in timed startup function: %s', name, err)
       throw err
     }
   }
@@ -207,6 +208,9 @@ function configureApp (app: ReturnType<typeof express>, seq: typeof sequelize) {
 
   /* Increase request counter metric for every request */
   app.use(metrics.observeRequestMetricsMiddleware())
+
+  /* Structured security event logging */
+  app.use(logSecurityEvents())
 
   /* Security Policy */
   const securityTxtExpiration = new Date()
