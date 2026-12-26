@@ -49,7 +49,7 @@ void describe('/api/Feedbacks', () => {
   })
 
   if (utils.isChallengeEnabled(challenges.persistedXssFeedbackChallenge)) {
-    void it('POST fails to sanitize masked XSS-attack by not applying sanitization recursively', async () => {
+    void it('POST escapes masked XSS-attack which bypassed sanitize-html 1.4.2', async () => {
       const captchaRes = await request(app)
         .get('/rest/captcha')
       assert.equal(captchaRes.status, 200)
@@ -65,7 +65,7 @@ void describe('/api/Feedbacks', () => {
           captcha: captchaRes.body.answer
         })
       assert.equal(res.status, 201)
-      assert.equal(res.body.data.comment, 'The sanitize-html module up to at least version 1.4.2 has this issue: <iframe src="javascript:alert(`xss`)">')
+      assert.equal(res.body.data.comment, 'The sanitize-html module up to at least version 1.4.2 has this issue: &lt;iframe src="javascript:alert(`xss`)"&gt;')
     })
   }
 
