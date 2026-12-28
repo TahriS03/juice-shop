@@ -280,3 +280,21 @@ void describe('/rest/saveLoginIp', () => {
     assert.equal(res.status, 401)
   })
 })
+
+void describe('/rest/user/login rate limiting', () => {
+  void it('POST login is rate limited after repeated attempts', async () => {
+    let lastStatus = 0
+    for (let attempt = 0; attempt < 11; attempt++) {
+      const res = await request(app)
+        .post('/rest/user/login')
+        .set({ 'content-type': 'application/json' })
+        .send({
+          email: 'non-existing-rate-limit-user@juice-sh.op',
+          password: 'incorrect'
+        })
+      lastStatus = res.status
+      if (lastStatus === 429) break
+    }
+    assert.equal(lastStatus, 429)
+  })
+})

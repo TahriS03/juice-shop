@@ -18,10 +18,16 @@ before(async () => {
 }, { timeout: 60000 })
 
 void describe('HTTP', () => {
-  void it('response must contain CORS header allowing all origins', async () => {
-    const res = await request(app).get('/')
+  void it('response must allow an explicitly configured CORS origin', async () => {
+    const res = await request(app).get('/').set('Origin', 'http://127.0.0.1:3000')
     assert.equal(res.status, 200)
-    assert.equal(res.headers['access-control-allow-origin'], '*')
+    assert.equal(res.headers['access-control-allow-origin'], 'http://127.0.0.1:3000')
+  })
+
+  void it('response must reject an unconfigured CORS origin', async () => {
+    const res = await request(app).get('/').set('Origin', 'https://untrusted.example')
+    assert.equal(res.status, 200)
+    assert.equal(res.headers['access-control-allow-origin'], undefined)
   })
 
   void it('response must contain sameorigin frameguard header', async () => {
@@ -30,10 +36,22 @@ void describe('HTTP', () => {
     assert.equal(res.headers['x-frame-options'], 'SAMEORIGIN')
   })
 
-  void it('response must contain CORS header allowing all origins', async () => {
+  void it('response must contain nosniff header', async () => {
     const res = await request(app).get('/')
     assert.equal(res.status, 200)
     assert.equal(res.headers['x-content-type-options'], 'nosniff')
+  })
+
+  void it('response must contain a strict transport security header', async () => {
+    const res = await request(app).get('/')
+    assert.equal(res.status, 200)
+    assert.ok(res.headers['strict-transport-security']?.includes('max-age=31536000'))
+  })
+
+  void it('response must contain a content security policy', async () => {
+    const res = await request(app).get('/')
+    assert.equal(res.status, 200)
+    assert.ok(res.headers['content-security-policy']?.includes("default-src 'self'"))
   })
 
   void it('response must contain permissions policy header restricting payment to same origin', async () => {

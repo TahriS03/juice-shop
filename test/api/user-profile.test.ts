@@ -74,6 +74,10 @@ void describe('/profile', () => {
       .redirects(0)
 
     assert.equal(res.status, 302)
+    const setCookieHeader = res.headers['set-cookie']
+    const setCookie = Array.isArray(setCookieHeader) ? setCookieHeader.join(';') : setCookieHeader ?? ''
+    assert.ok(setCookie.includes('HttpOnly'))
+    assert.ok(setCookie.includes('SameSite=Strict'))
   })
 
   void it('POST update profile is forbidden for unauthenticated user', async () => {
